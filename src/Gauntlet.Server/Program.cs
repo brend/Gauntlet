@@ -2,6 +2,7 @@ using Gauntlet.Server.Data;
 using Gauntlet.Server.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Gauntlet.Server.Features.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,18 @@ builder.Services
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<GauntletDbContext>();
 
+builder.Services
+    .AddAntiforgery(options =>
+    {
+        options.HeaderName = "X-CSRF-TOKEN";
+
+        options.Cookie.Name = "__Host-Gauntlet.Csrf";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.Path = "/";
+    });
+
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -36,15 +49,20 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseHttpsRedirection();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseHttpsRedirection();
+var api = app.MapGroup("/api")
+    .RequireAuthorization();
 
-app.MapGet("/api/health", () => new
+api.MapAuthEndpoints();
+
+api.MapGet("/health", () => new
 {
     Application = "Gauntlet",
     Status = "OK"
-});
+}).AllowAnonymous();
 
 app.Run();
