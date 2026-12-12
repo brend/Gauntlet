@@ -1,0 +1,11 @@
+{
+  "name": "gauntlet-openapi-tools",
+  "private": true,
+  "scripts": {
+    "generate": "openapi-typescript http://localhost:5021/openapi/v1.json -o ../../src/api/schema.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
